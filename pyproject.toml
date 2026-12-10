@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cosmological-calculator-mcp"
+version = "0.1.0"
+description = "Local MCP server for observational cosmology calculations using Astropy (Flat Lambda-CDM)."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "mcp[cli]>=2.0.0",
+    "astropy>=6.0.0",
+    "scipy>=1.11.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[project.scripts]
+cosmological-calculator-mcp = "cosmology_server:main"
+
+[tool.setuptools]
+py-modules = ["cosmology_server"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

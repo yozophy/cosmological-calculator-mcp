@@ -1,15 +1,15 @@
 # Cosmological Calculator MCP Server
 
-A local Python **Model Context Protocol (MCP)** server connecting Large Language Models (LLMs) to an observational cosmology engine (`astropy.cosmology`). It prevents numerical hallucinations by executing exact numerical integrations of the Friedmann equations.
+A local Python **Model Context Protocol (MCP)** server connecting Large Language Models (LLMs) to `astropy.cosmology` (`Planck18` and `SH0ES` flat $\Lambda\text{CDM}$ models). It computes cosmological distances, cosmic age, lookback time, and Hubble tension comparisons over `stdio` transport without manual Friedmann integral approximations.
 
 ## Available Tools
 
 1. **`hitung_jarak_kosmologi(z)`**
-   Computes comoving distance ($d_C$), luminosity distance ($d_L$), and angular diameter distance ($d_A$) in Megaparsecs ($\text{Mpc}$) under a flat $\Lambda\text{CDM}$ cosmology (**Planck 2018**).
+   Computes comoving distance ($d_C$), luminosity distance ($d_L$), and angular diameter distance ($d_A$) in Megaparsecs ($\text{Mpc}$) under a flat $\Lambda\text{CDM}$ cosmology (**Planck 2018**, $H_0 = 67.66\text{ km s}^{-1}\text{ Mpc}^{-1}$, $\Omega_{m,0} = 0.30966$). Requires $z \ge 0$.
 2. **`hitung_waktu_kosmologi(z)`**
-   Computes the Hubble parameter $H(z)$ ($\text{km s}^{-1}\text{ Mpc}^{-1}$), age of the universe at redshift $z$, and lookback time in Gigayears ($\text{Gyr}$).
+   Computes the Hubble parameter $H(z)$ ($\text{km s}^{-1}\text{ Mpc}^{-1}$), age of the universe at redshift $z$, and lookback time in Gigayears ($\text{Gyr}$). Requires $z \ge 0$.
 3. **`bandingkan_hubble_tension(z)`**
-   Compares luminosity distance ($d_L$) and distance modulus ($\mu$) between the early-universe **Planck 2018** model ($H_0 = 67.66\text{ km s}^{-1}\text{ Mpc}^{-1}$) and the local **SH0ES** distance-ladder calibration ($H_0 = 73.04\text{ km s}^{-1}\text{ Mpc}^{-1}$).
+   Compares luminosity distance ($d_L$) and distance modulus ($\mu$) between **Planck 2018** ($H_0 = 67.66\text{ km s}^{-1}\text{ Mpc}^{-1}$, $\Omega_{m,0} = 0.30966$) and **SH0ES** ($H_0 = 73.04\text{ km s}^{-1}\text{ Mpc}^{-1}$, $\Omega_{m,0} = 0.315$). Requires $z > 0$.
 
 ---
 
@@ -41,10 +41,56 @@ where:
 
 ---
 
+## Installation & Verification
+
+Requires Python 3.11 or newer.
+
+```bash
+git clone https://github.com/yozophy/cosmological-calculator-mcp.git
+cd cosmological-calculator-mcp
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
+pip install -e ".[dev]"
+```
+
+Run the automated test suite and the standalone `stdio` client check:
+
+```bash
+pytest -v
+python test_client.py
+```
+
+---
+
+## MCP Client Configuration
+
+Register the server in your MCP client configuration (such as `claude_desktop_config.json`) using the virtual environment's Python executable:
+
+```json
+{
+  "mcpServers": {
+    "cosmological-calculator": {
+      "command": "/absolute/path/to/.venv/bin/python",
+      "args": ["/absolute/path/to/cosmological-calculator-mcp/cosmology_server.py"]
+    }
+  }
+}
+```
+
+---
+
 ## Project Structure
 
 ```text
-Cosmological Calculator/
-├── cosmology_server.py   # MCP Server implementation (MCPServer v2)
-├── test_client.py        # Local stdio test client script
-├── requirements.txt
+cosmological-calculator-mcp/
+├── .github/
+│   └── workflows/
+│       └── ci.yml            # GitHub Actions pytest workflow
+├── tests/
+│   └── test_cosmology.py     # Unit and stdio integration tests
+├── cosmology_server.py       # MCP Server implementation (MCPServer v2)
+├── test_client.py            # Local stdio smoke-test client
+├── SKILL.md                  # Agent skill instructions and edge-case rules
+├── pyproject.toml            # Packaging metadata and pytest configuration
+└── requirements.txt          # Direct runtime dependencies
+```
