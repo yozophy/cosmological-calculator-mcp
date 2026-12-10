@@ -17,12 +17,20 @@ async def main() -> None:
             tools = await session.list_tools()
             print("Tools aktif:", [t.name for t in tools.tools])
 
-            for nama_tool in [
-                "hitung_jarak_kosmologi",
-                "hitung_waktu_kosmologi",
-                "bandingkan_hubble_tension",
-            ]:
-                res = await session.call_tool(nama_tool, {"z": 1.5})
+            calls = [
+                ("hitung_jarak_kosmologi", {"z": 1.5}),
+                ("hitung_waktu_kosmologi", {"z": 1.5}),
+                ("bandingkan_hubble_tension", {"z": 1.5}),
+                (
+                    "cari_redshift_dari_jarak",
+                    {"nilai": 11192.9948, "jenis_besaran": "luminosity_distance"},
+                ),
+                ("hitung_skala_dan_volume", {"z": 1.5}),
+                ("hitung_parameter_densitas", {"z": 1.5}),
+            ]
+
+            for nama_tool, args in calls:
+                res = await session.call_tool(nama_tool, args)
                 print(f"\n--- {nama_tool} (is_error: {res.is_error}) ---")
                 print(res.content[0].text)
 

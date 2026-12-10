@@ -1,15 +1,21 @@
 # Cosmological Calculator MCP Server
 
-A local Python **Model Context Protocol (MCP)** server connecting Large Language Models (LLMs) to `astropy.cosmology` (`Planck18` and `SH0ES` flat $\Lambda\text{CDM}$ models). It computes cosmological distances, cosmic age, lookback time, and Hubble tension comparisons over `stdio` transport without manual Friedmann integral approximations.
+A local Python **Model Context Protocol (MCP)** server connecting Large Language Models (LLMs) to `astropy.cosmology` (`Planck18`, `Planck15`, `WMAP9`, and `SH0ES` flat $\Lambda\text{CDM}$ models). It computes cosmological distances, cosmic age, lookback time, inverse redshifts, angular scales, survey volumes, density evolution, and Hubble tension comparisons over `stdio` transport without manual Friedmann integral approximations.
 
 ## Available Tools
 
-1. **`hitung_jarak_kosmologi(z)`**
-   Computes comoving distance ($d_C$), luminosity distance ($d_L$), and angular diameter distance ($d_A$) in Megaparsecs ($\text{Mpc}$) under a flat $\Lambda\text{CDM}$ cosmology (**Planck 2018**, $H_0 = 67.66\text{ km s}^{-1}\text{ Mpc}^{-1}$, $\Omega_{m,0} = 0.30966$). Requires $z \ge 0$.
-2. **`hitung_waktu_kosmologi(z)`**
+1. **`hitung_jarak_kosmologi(z, model="Planck18")`**
+   Computes comoving distance ($d_C$), luminosity distance ($d_L$), and angular diameter distance ($d_A$) in Megaparsecs ($\text{Mpc}$) under a flat $\Lambda\text{CDM}$ cosmology (`Planck18` default: $H_0 = 67.66\text{ km s}^{-1}\text{ Mpc}^{-1}$, $\Omega_{m,0} = 0.30966$). Requires $z \ge 0$.
+2. **`hitung_waktu_kosmologi(z, model="Planck18")`**
    Computes the Hubble parameter $H(z)$ ($\text{km s}^{-1}\text{ Mpc}^{-1}$), age of the universe at redshift $z$, and lookback time in Gigayears ($\text{Gyr}$). Requires $z \ge 0$.
 3. **`bandingkan_hubble_tension(z)`**
    Compares luminosity distance ($d_L$) and distance modulus ($\mu$) between **Planck 2018** ($H_0 = 67.66\text{ km s}^{-1}\text{ Mpc}^{-1}$, $\Omega_{m,0} = 0.30966$) and **SH0ES** ($H_0 = 73.04\text{ km s}^{-1}\text{ Mpc}^{-1}$, $\Omega_{m,0} = 0.315$). Requires $z > 0$.
+4. **`cari_redshift_dari_jarak(nilai, jenis_besaran="luminosity_distance", model="Planck18")`**
+   Numerically solves for redshift $z$ from `luminosity_distance` ($\text{Mpc}$), `comoving_distance` ($\text{Mpc}$), `distance_modulus` ($\text{mag}$), or `lookback_time` ($\text{Gyr}$) using `astropy.cosmology.z_at_value`.
+5. **`hitung_skala_dan_volume(z, model="Planck18")`**
+   Computes physical transverse scale ($\text{kpc arcsec}^{-1}$ and $\text{kpc arcmin}^{-1}$), all-sky comoving volume $V_c(z)$ ($\text{Gpc}^3$), and differential comoving volume $dV_c / dz / d\Omega$ ($\text{Gpc}^3\text{ sr}^{-1}$). Requires $z \ge 0$.
+6. **`hitung_parameter_densitas(z, model="Planck18")`**
+   Computes critical density $\rho_c(z)$ ($\text{g cm}^{-3}$ and $M_\odot\text{ Mpc}^{-3}$) and epoch density parameters $\Omega_m(z)$, $\Omega_\Lambda(z)$, $\Omega_\gamma(z)$, and $\Omega_\nu(z)$. Requires $z \ge 0$.
 
 ---
 
