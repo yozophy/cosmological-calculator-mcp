@@ -17,6 +17,16 @@ async def main() -> None:
             tools = await session.list_tools()
             print("Tools aktif:", [t.name for t in tools.tools])
 
+            resources = await session.list_resources()
+            print("Resources aktif:", [str(r.uri) for r in resources.resources])
+
+            prompts = await session.list_prompts()
+            print("Prompts aktif:", [p.name for p in prompts.prompts])
+
+            res_models = await session.read_resource("cosmology://models")
+            print("\n--- Resource cosmology://models ---")
+            print(res_models.contents[0].text)
+
             calls = [
                 ("hitung_jarak_kosmologi", {"z": 1.5}),
                 ("hitung_waktu_kosmologi", {"z": 1.5}),

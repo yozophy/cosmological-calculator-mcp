@@ -4,6 +4,7 @@ import math
 from pathlib import Path
 import sys
 
+import astropy.constants as const
 from astropy.cosmology import Planck18
 import astropy.units as u
 from mcp import ClientSession, StdioServerParameters
@@ -13,12 +14,16 @@ import pytest
 
 from cosmology_server import (
     SH0ES,
+    analisis_objek_kosmologis,
     bandingkan_hubble_tension,
     cari_redshift_dari_jarak,
+    daftar_model_kosmologi,
     hitung_jarak_kosmologi,
     hitung_parameter_densitas,
     hitung_skala_dan_volume,
     hitung_waktu_kosmologi,
+    investigasi_hubble_tension,
+    konstanta_fisika_kosmologi,
 )
 
 SERVER_PATH = Path(__file__).resolve().parents[1] / "cosmology_server.py"
@@ -166,6 +171,41 @@ def test_parameter_densitas_flatness_dan_evolusi():
     assert dens_2["Omega_m_z"] > dens_0["Omega_m_z"]
 
 
+def test_resources_models_dan_constants():
+    models_payload = json.loads(daftar_model_kosmologi())
+    assert models_payload["default_model"] == "Planck18"
+    assert set(models_payload["models"].keys()) == {"Planck18", "Planck15", "WMAP9", "SH0ES"}
+    assert math.isclose(
+        models_payload["models"]["Planck18"]["H0_km_s_Mpc"],
+        float(Planck18.H0.value),
+        rel_tol=1e-6,
+    )
+
+    const_payload = json.loads(konstanta_fisika_kosmologi())
+    assert math.isclose(
+        const_payload["konstanta_astropy"]["kecepatan_cahaya_km_s"],
+        float(const.c.to(u.km / u.s).value),
+        rel_tol=1e-9,
+    )
+    assert const_payload["batas_domain_server"]["batas_rekombinasi_z"] == 1100.0
+
+
+def test_prompt_templates_dan_validasi():
+    teks_objek = analisis_objek_kosmologis(1.5, model="Planck18")
+    assert "z = 1.5" in teks_objek
+    assert "hitung_jarak_kosmologi" in teks_objek
+
+    teks_tension = investigasi_hubble_tension(0.8)
+    assert "z = 0.8" in teks_tension
+    assert "bandingkan_hubble_tension" in teks_tension
+
+    with pytest.raises(ToolError):
+        analisis_objek_kosmologis(-1.0)
+
+    with pytest.raises(ToolError):
+        investigasi_hubble_tension(0.0)
+
+
 def test_peringatan_batas_rekombinasi():
     hasil_jarak = hitung_jarak_kosmologi(1200.0)
     hasil_waktu = hitung_waktu_kosmologi(1200.0)
@@ -218,6 +258,21 @@ def test_protokol_mcp_stdio_end_to_end():
                     "hitung_skala_dan_volume",
                     "hitung_parameter_densitas",
                 }
+
+                resources = await session.list_resources()
+                uris = {str(res.uri) for res in resources.resources}
+                assert uris == {"cosmology://models", "cosmology://constants"}
+
+                res_models = await session.read_resource("cosmology://models")
+                models_data = json.loads(res_models.contents[0].text)
+                assert "Planck18" in models_data["models"]
+
+                prompts = await session.list_prompts()
+                nama_prompts = {p.name for p in prompts.prompts}
+                assert nama_prompts == {"analisis_objek_kosmologis", "investigasi_hubble_tension"}
+
+                prompt_res = await session.get_prompt("investigasi_hubble_tension", {"z": "1.5"})
+                assert "1.5" in prompt_res.messages[0].content.text
 
                 ok_res = await session.call_tool("hitung_jarak_kosmologi", {"z": 1.5})
                 assert ok_res.is_error is False

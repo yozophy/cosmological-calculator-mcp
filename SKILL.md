@@ -7,12 +7,20 @@ description: Exact observational cosmology calculations using Astropy (Flat Lamb
 
 This skill connects the AI agent to an exact numerical integration engine (`astropy.cosmology`) to eliminate LLM arithmetic hallucinations in astrophysics and observational cosmology.
 
-## Supported Cosmological Models
+## Supported Cosmological Models & MCP Resources
 All forward and inverse tools (except `bandingkan_hubble_tension`, which compares `Planck18` against `SH0ES`) accept an optional `model` parameter:
 - `Planck18` (default): $H_0 = 67.66\text{ km s}^{-1}\text{ Mpc}^{-1}$, $\Omega_{m,0} = 0.30966$
 - `Planck15`: $H_0 = 67.74\text{ km s}^{-1}\text{ Mpc}^{-1}$, $\Omega_{m,0} = 0.3075$
 - `WMAP9`: $H_0 = 69.32\text{ km s}^{-1}\text{ Mpc}^{-1}$, $\Omega_{m,0} = 0.2865$
 - `SH0ES`: $H_0 = 73.04\text{ km s}^{-1}\text{ Mpc}^{-1}$, $\Omega_{m,0} = 0.315$
+
+Read-only MCP resources exposed by the server:
+- `cosmology://models`: JSON catalog of all supported presets (`H0`, `Om0`, `Ode0`, `Tcmb0`, `Neff`, `age(0)`, Hubble distance, and Hubble time).
+- `cosmology://constants`: JSON reference of Astropy physical constants (`c`, `G`, `M_sun`, `Mpc`, `arcsec/rad`) and domain validation bounds.
+
+Reusable MCP prompt templates:
+- `analisis_objek_kosmologis(z, model="Planck18")`: Multi-tool observational audit workflow for a source at redshift $z$.
+- `investigasi_hubble_tension(z)`: Structured comparison workflow between Planck 2018 and SH0ES at redshift $z$.
 
 ## When to Use This Skill
 Trigger the MCP tools whenever the user mentions:
@@ -55,4 +63,4 @@ Trigger the MCP tools whenever the user mentions:
 ## Edge Cases & Physical Interpretation
 - If $z < 0$: Do not call the tools for cosmological expansion; explain that negative redshift (blueshift) is dominated by local peculiar velocity rather than Hubble flow.
 - If $z > 1100$: Mention the recombination epoch warning returned by the tool, noting that optical observations cannot penetrate the ionized plasma prior to CMB decoupling.
-- When reporting results, explicitly cite the cosmological model parameters (`H0` and `Om0`) returned in the JSON payload.
+- When reporting results, explicitly cite the cosmological model parameters (`H0` and `Om0`) returned in the JSON payload or `cosmology://models`.

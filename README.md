@@ -17,6 +17,15 @@ A local Python **Model Context Protocol (MCP)** server connecting Large Language
 6. **`hitung_parameter_densitas(z, model="Planck18")`**
    Computes critical density $\rho_c(z)$ ($\text{g cm}^{-3}$ and $M_\odot\text{ Mpc}^{-3}$) and epoch density parameters $\Omega_m(z)$, $\Omega_\Lambda(z)$, $\Omega_\gamma(z)$, and $\Omega_\nu(z)$. Requires $z \ge 0$.
 
+## Available MCP Resources & Prompts
+
+* **Resources:**
+  * `cosmology://models`: JSON catalog of supported $\Lambda\text{CDM}$ presets (`Planck18`, `Planck15`, `WMAP9`, `SH0ES`) with exact `H0`, `Om0`, `Ode0`, `Tcmb0`, `Neff`, `age(0)`, Hubble distance, and Hubble time.
+  * `cosmology://constants`: JSON reference of Astropy physical constants (`c`, `G`, `M_sun`, `Mpc`, `arcsec/rad`) and domain validation bounds.
+* **Prompts:**
+  * `analisis_objek_kosmologis(z, model="Planck18")`: Multi-tool observational cosmology workflow for a source at redshift $z$.
+  * `investigasi_hubble_tension(z)`: Structured comparison workflow quantifying Planck 2018 vs. SH0ES discrepancies at redshift $z$.
+
 ---
 
 ## Cosmological Physics Background

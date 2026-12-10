@@ -1,6 +1,8 @@
+import json
 import math
 from typing import Annotated, Literal
 
+import astropy.constants as const
 import astropy.units as u
 from astropy.cosmology import (
     CosmologyError,
@@ -28,6 +30,13 @@ MODEL_KOSMOLOGI: dict[str, tuple[str, FlatLambdaCDM]] = {
     "Planck15": ("Planck15 (Flat Lambda-CDM)", Planck15),
     "WMAP9": ("WMAP9 (Flat Lambda-CDM)", WMAP9),
     "SH0ES": ("SH0ES (Riess et al. 2022, Flat Lambda-CDM)", SH0ES),
+}
+
+SUMBER_KALIBRASI_MODEL: dict[str, str] = {
+    "Planck18": "Planck Collaboration 2018 (CMB early-universe baseline, default)",
+    "Planck15": "Planck Collaboration 2015 (CMB legacy baseline)",
+    "WMAP9": "Hinshaw et al. 2013 (WMAP 9-year CMB baseline)",
+    "SH0ES": "Riess et al. 2022 (Local Cepheid-SN Ia distance ladder calibration)",
 }
 
 BATAS_REKOMBINASI_Z = 1100.0
@@ -98,6 +107,91 @@ def _cek_batas_rekombinasi(z: float) -> str | None:
             "Alam semesta bersifat opaq (plasma terionisasi), pengamatan optik standar tidak berlaku."
         )
     return None
+
+
+@mcp.resource(
+    "cosmology://models",
+    name="daftar_model_kosmologi",
+    description="Katalog parameter model Flat Lambda-CDM yang didukung (Planck18, Planck15, WMAP9, SH0ES).",
+    mime_type="application/json",
+)
+def daftar_model_kosmologi() -> str:
+    """Mengembalikan definisi parameter eksak setiap preset model kosmologi."""
+    katalog: dict[str, dict] = {}
+    for kode, (label, cosmo) in MODEL_KOSMOLOGI.items():
+        katalog[kode] = {
+            "label": label,
+            "sumber_kalibrasi": SUMBER_KALIBRASI_MODEL[kode],
+            "H0_km_s_Mpc": float(cosmo.H0.value),
+            "Om0": float(cosmo.Om0),
+            "Ode0": float(cosmo.Ode0),
+            "Tcmb0_K": float(cosmo.Tcmb0.to(u.K).value),
+            "Neff": float(cosmo.Neff),
+            "usia_alam_semesta_z0_Gyr": float(round(cosmo.age(0).to(u.Gyr).value, 4)),
+            "jarak_hubble_Mpc": float(round(cosmo.hubble_distance.to(u.Mpc).value, 4)),
+            "waktu_hubble_Gyr": float(round(cosmo.hubble_time.to(u.Gyr).value, 4)),
+        }
+    return json.dumps({"default_model": "Planck18", "models": katalog}, indent=2)
+
+
+@mcp.resource(
+    "cosmology://constants",
+    name="konstanta_fisika_kosmologi",
+    description="Konstanta fisika/astronomi Astropy dan batas domain numerik server kosmologi.",
+    mime_type="application/json",
+)
+def konstanta_fisika_kosmologi() -> str:
+    """Mengembalikan konstanta referensi Astropy dan batas validasi domain redshift."""
+    payload = {
+        "konstanta_astropy": {
+            "kecepatan_cahaya_km_s": float(const.c.to(u.km / u.s).value),
+            "konstanta_gravitasi_m3_kg_s2": float(const.G.value),
+            "massa_matahari_kg": float(const.M_sun.value),
+            "satu_megaparsec_m": float((1 * u.Mpc).to(u.m).value),
+            "arcsec_per_radian": float((1 * u.rad).to(u.arcsec).value),
+        },
+        "batas_domain_server": {
+            "batas_rekombinasi_z": BATAS_REKOMBINASI_Z,
+            "batas_maksimum_z": BATAS_MAKSIMUM_Z,
+            "batas_maksimum_z_inverse": BATAS_MAKSIMUM_Z_INVERSE,
+        },
+    }
+    return json.dumps(payload, indent=2)
+
+
+@mcp.prompt(
+    name="analisis_objek_kosmologis",
+    description="Template prompt terstruktur untuk mengaudit jarak, waktu kosmik, skala sudut, dan densitas pada redshift z.",
+)
+def analisis_objek_kosmologis(z: float, model: str = "Planck18") -> str:
+    """Menyusun instruksi analisis observasional lengkap pada redshift z tertentu."""
+    nilai_z = _validasi_redshift(z, wajib_positif=False)
+    _pilih_model(model)
+    return (
+        f"Lakukan analisis kosmologi observasional lengkap untuk objek pada redshift z = {nilai_z} "
+        f"menggunakan model '{model}'.\n"
+        f"1. Panggil tool `hitung_jarak_kosmologi(z={nilai_z}, model='{model}')` untuk jarak comoving, luminositas, dan diameter sudut.\n"
+        f"2. Panggil tool `hitung_waktu_kosmologi(z={nilai_z}, model='{model}')` untuk H(z), usia alam semesta saat emisi, dan lookback time.\n"
+        f"3. Panggil tool `hitung_skala_dan_volume(z={nilai_z}, model='{model}')` untuk skala fisik (kpc/arcsec) dan volume comoving.\n"
+        f"4. Panggil tool `hitung_parameter_densitas(z={nilai_z}, model='{model}')` untuk kerapatan kritis dan parameter Omega(z).\n"
+        "5. Laporkan seluruh hasil beserta satuan eksak, sebutkan parameter model (H0 dan Om0), dan cantumkan catatan fisis jika z > 1100."
+    )
+
+
+@mcp.prompt(
+    name="investigasi_hubble_tension",
+    description="Template prompt untuk membandingkan prediksi jarak dan modulus jarak Planck 2018 vs SH0ES pada redshift z.",
+)
+def investigasi_hubble_tension(z: float) -> str:
+    """Menyusun instruksi kuantifikasi diskrepansi Hubble Tension antara Planck 2018 dan SH0ES."""
+    nilai_z = _validasi_redshift(z, wajib_positif=True)
+    return (
+        f"Kuantifikasi diskrepansi Hubble Tension pada redshift z = {nilai_z}.\n"
+        f"1. Panggil tool `bandingkan_hubble_tension(z={nilai_z})` untuk memperoleh perbandingan luminosity distance (Mpc) "
+        "dan distance modulus (mag) antara Planck 2018 dan SH0ES.\n"
+        "2. Baca resource `cosmology://models` jika diperlukan detail kalibrasi H0 dan Om0 kedua model.\n"
+        "3. Sajikan selisih absolut (Mpc dan mag) serta persentase perbedaan, lalu jelaskan implikasinya terhadap kalibrasi standard candle."
+    )
 
 
 @mcp.tool()
